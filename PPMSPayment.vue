@@ -6,7 +6,7 @@
         type="text"
         bottom-slots
         stack-label
-        v-model="value.ppms_email"
+        v-model="modelValue.ppms_email"
         label="PPMS Email/Login for PPMS"
         :error="hasError('ppms_email')"
         :error-message="errorMessage('ppms_email')"/>
@@ -16,7 +16,7 @@
         type="text"
         bottom-slots
         stack-label
-        v-model="value.account"
+        v-model="modelValue.account"
         label="PPMS Financial Account"
         hint="If you have more than one financial account number in PPMS, please specify which to use."
         :error="hasError('account')"
@@ -30,10 +30,10 @@
 // import _ from 'lodash'
 
 export default {
-  props: ['value', 'editable', 'errors', 'modify'],
+  props: ['modelValue', 'editable', 'errors', 'modify'],
   data () {
     return {
-      payment: this.value
+      payment: this.modelValue
     }
   },
   methods: {

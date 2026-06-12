@@ -3,15 +3,15 @@
     <div>
       <div v-if="submission.payment.group">
         <h3>Group</h3>
-        <span v-for="v,k in groupFields"><b>{{ v }}:</b>{{ submission.payment.group[k] }}<br></span>
+        <span v-for="v,k in groupFields" :key="k"><b>{{ v }}:</b>{{ submission.payment.group[k] }}<br></span>
       </div>
       <h3>Orders</h3>
       <!-- <ul>
-        <li v-for="(o, i) in orders"><a target="_blank" :href="`https://ppms.us/ucdavis-test/vorder/?orderid=${o}`">Order #{{o}}</a></li>
+        <li v-for="(o, i) in orders"><a target="_blank" rel="noopener noreferrer" :href="`https://ppms.us/ucdavis-test/vorder/?orderid=${o}`">Order #{{o}}</a></li>
       </ul> -->
       <q-table
           title="Orders"
-          :data="orders"
+          :rows="orders"
           row-key="orderref"
           :dense="true"
         >
@@ -22,7 +22,7 @@
           </template>
           <template v-slot:body-cell-orderref="props">
             <q-td :props="props">
-              <a target="_blank" :href="orderURL(props.value)">{{ props.value }}</a>
+              <a target="_blank" rel="noopener noreferrer" :href="orderURL(props.value)">{{ props.value }}</a>
             </q-td>
           </template>
         </q-table>
@@ -30,7 +30,7 @@
           <q-btn label="Create order" color="positive" @click="openOrderDialog()"/> <OrderSearch :submission="submission" :accounts="accounts"/>
         </div>
     </div>
-    
+
     <q-dialog
       v-model="create"
       v-if="is_admin"
@@ -44,12 +44,12 @@
             <div class="text-h5">Step 1: Select a user for order creation</div>
             <q-table
               title="Users"
-              :data="accounts"
+              :rows="accounts"
               row-key="UserID"
               :dense="true"
               :filter="filter"
               selection="single"
-              :selected.sync="user_selection"
+              v-model:selected="user_selection"
             >
               <template v-slot:top-left>
                 <b>Users</b>
@@ -66,24 +66,24 @@
               </template> -->
             </q-table>
           </div>
-          
+
           <div v-if="user">
             <div class="text-h5">Step 2: Create the order</div>
             <q-radio v-model="creation_method" val="ppms" label="On PPMS" />
             <q-radio v-model="creation_method" val="api" label="Using the API" />
             <div class="text-h5" v-if="creation_method == 'ppms'">
-              <a  :href="`${ppms_url}order/?userid=${user.UserID}`" target="_blank">Create order</a> directly in PPMS. Once the order is created, return here to import the newly created order using the "Import Orders" button.
+              <a  :href="`${ppms_url}order/?userid=${user.UserID}`" target="_blank" rel="noopener noreferrer">Create order</a> directly in PPMS. Once the order is created, return here to import the newly created order using the "Import Orders" button.
             </div>
             <div v-else>
               <legend>Creating a new order via the API is limited to 1 service.  For more services, please create the order using the PPMS site.</legend>
               <q-table
                 title="Services"
-                :data="services"
+                :rows="services"
                 row-key="Service id"
                 :dense="true"
                 :filter="filter"
                 selection="single"
-                :selected.sync="selected"
+                v-model:selected="selected"
                 v-if="!service"
               >
                 <template v-slot:top-left>
@@ -103,14 +103,14 @@
                     </div>
                   </template>
                 </q-field>
-              
+
               <!-- <q-input label="username" v-model="neworder.username"/> -->
               <q-input label="quantity" type="number" v-model="neworder.quantity"/>
               <q-btn color="primary" label="Create order" @click="createOrder" :disabled="(invalid_order || processing)"/>
             </div>
-            
+
           </div>
-          
+
         </q-card-section>
         <q-card-actions align="right" class="bg-white text-teal">
            <q-btn label="cancel" color="red" v-close-popup/>
@@ -152,21 +152,21 @@ export default {
         this.neworder.username = this.user.Login
         this.processing = true
         this.$axios
-        .post(`/api/plugins/ppms/submissions/${this.submission.id}/create_order/`, this.neworder)
-        .then((response) => {
-          this.orders = response.data.plugin_data.order_details
-          this.processing = false
-          this.neworder = {}
-          this.$q.notify({message: `PPMS Order #${response.data.order} successfully created. `, type: 'positive'})
-          this.create = false
-        })
-        .catch((error) => {
-          if (error.response) {
-            var reason = error.response.data && error.response.data.detail ? error.response.data.detail : ''
-            this.$q.notify({message: 'There was an error creating the order. '+reason, type: 'negative'})
+          .post(`/api/plugins/ppms/submissions/${this.submission.id}/create_order/`, this.neworder)
+          .then((response) => {
+            this.orders = response.data.plugin_data.order_details
             this.processing = false
-          }
-        })
+            this.neworder = {}
+            this.$q.notify({message: `PPMS Order #${response.data.order} successfully created. `, type: 'positive'})
+            this.create = false
+          })
+          .catch((error) => {
+            if (error.response) {
+              const reason = error.response.data && error.response.data.detail ? error.response.data.detail : ''
+              this.$q.notify({message: 'There was an error creating the order. ' + reason, type: 'negative'})
+              this.processing = false
+            }
+          })
       }
     },
     importOrder (order_id) {
@@ -174,39 +174,38 @@ export default {
         this.$q.notify({message: 'Please include an order id.', type: 'negative'})
       } else {
         this.$axios
-        .post(`/api/plugins/ppms/submissions/${this.submission.id}/import_order/`, {order_id: order_id})
-        .then((response) => {
-          this.orders.push(...response.data)
-          this.$q.notify({message: `PPMS Order #${order_id} successfully imported. `, type: 'positive'})
-        })
-        .catch((error) => {
-          if (error.response) {
-            var reason = error.response.data && error.response.data.detail ? error.response.data.detail : ''
-            this.$q.notify({message: 'There was an error importing the order. '+reason, type: 'negative'})
-          }
-        })
+          .post(`/api/plugins/ppms/submissions/${this.submission.id}/import_order/`, {order_id})
+          .then((response) => {
+            this.orders.push(...response.data)
+            this.$q.notify({message: `PPMS Order #${order_id} successfully imported. `, type: 'positive'})
+          })
+          .catch((error) => {
+            if (error.response) {
+              const reason = error.response.data && error.response.data.detail ? error.response.data.detail : ''
+              this.$q.notify({message: 'There was an error importing the order. ' + reason, type: 'negative'})
+            }
+          })
       }
     },
     orderURL (order_id) {
-        return `${this.ppms_url}vorder/?orderid=${order_id}`
+      return `${this.ppms_url}vorder/?orderid=${order_id}`
     },
     removeOrder (order) {
-      if (!confirm(`Are you sure you want to remove the PPMS order ${order.orderref} from this submission?`))
-        return
+      if (!confirm(`Are you sure you want to remove the PPMS order ${order.orderref} from this submission?`)) { return }
       this.$axios
         .post(`/api/plugins/ppms/submissions/${this.submission.id}/remove_order/`, {order_id: order.orderref})
         .then((response) => {
           this.$q.notify({message: `PPMS Order #${order.orderref} successfully removed. `, type: 'positive'})
-          this.orders.splice(this.orders.indexOf(order),1)
+          this.orders.splice(this.orders.indexOf(order), 1)
         })
         .catch((error) => {
           if (error.response) {
-            var reason = error.response.data && error.response.data.detail ? error.response.data.detail : ''
-            this.$q.notify({message: 'There was an error removing the order. '+reason, type: 'negative'})
+            const reason = error.response.data && error.response.data.detail ? error.response.data.detail : ''
+            this.$q.notify({message: 'There was an error removing the order. ' + reason, type: 'negative'})
           }
         })
     },
-    openOrderDialog() {
+    openOrderDialog () {
       // this.user = user
       // this.neworder.username = this.user.Login
       this.create = true
@@ -215,37 +214,37 @@ export default {
   mounted () {
     console.log('services', this.services) // this should only happen once thanks to keep-alive, but it doesn't appear to be the case
     this.$axios
-        .get(`/api/plugins/ppms/submissions/${this.submission.id}/orders/`)
+      .get(`/api/plugins/ppms/submissions/${this.submission.id}/orders/`)
+      .then((response) => {
+        this.orders = response.data
+      })
+      .catch((error) => {
+        if (error.response && error.response.status !== 404) {
+          this.$q.notify({message: 'There was an error retrieving the orders for this submission.', type: 'negative'})
+        }
+      })
+    if (this.is_admin) {
+      this.$axios
+        .get(`/api/plugins/ppms/submissions/${this.submission.id}/services/`)
         .then((response) => {
-          this.orders = response.data
+          this.services = response.data.services
         })
         .catch((error) => {
           if (error.response && error.response.status !== 404) {
-            this.$q.notify({message: 'There was an error retrieving the orders for this submission.', type: 'negative'})
+            this.$q.notify({message: 'There was an error retrieving the services.', type: 'negative'})
           }
         })
-    if (this.is_admin) {
       this.$axios
-          .get(`/api/plugins/ppms/submissions/${this.submission.id}/services/`)
-          .then((response) => {
-            this.services = response.data.services
-          })
-          .catch((error) => {
-            if (error.response && error.response.status !== 404) {
-              this.$q.notify({message: 'There was an error retrieving the services.', type: 'negative'})
-            }
-          })
-      this.$axios
-          .get(`/api/plugins/ppms/submissions/${this.submission.id}/user_info/`)
-          .then((response) => {
-            this.accounts = response.data
-          })
-          .catch((error) => {
-            if (error.response && error.response.status !== 404) {
-              this.$q.notify({message: 'Unable to fetch user account info using PI and submitter emails.', type: 'negative'})
-            }
-          })
-      }
+        .get(`/api/plugins/ppms/submissions/${this.submission.id}/user_info/`)
+        .then((response) => {
+          this.accounts = response.data
+        })
+        .catch((error) => {
+          if (error.response && error.response.status !== 404) {
+            this.$q.notify({message: 'Unable to fetch user account info using PI and submitter emails.', type: 'negative'})
+          }
+        })
+    }
   },
   computed: {
     'service': function () {

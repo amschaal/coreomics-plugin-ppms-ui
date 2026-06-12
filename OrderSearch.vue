@@ -24,12 +24,12 @@
               </template>
             </q-input>
             <q-radio v-model="comment" :val="submission.id" :label="`Comment contains Submission ID (${submission.id})`" />
-            <q-radio v-model="comment" :val="submission.internal_id" label="Line" :label="`Comment contains assigned Project ID (${submission.internal_id})`"/>
+            <q-radio v-model="comment" :val="submission.internal_id" :label="`Comment contains assigned Project ID (${submission.internal_id})`"/>
             <q-radio v-model="comment" val="" label="No/Other comment" />
             <q-input label="comment" v-model="other_comment" class="col" outlined v-if="!comment"/>
           </div>
           <div class="row" v-if="accounts && !search_order">
-            Group/PI: <q-radio v-model="group" :val="null" label="Any" /><span v-for="a in accounts"><q-radio v-model="group" :val="a.GroupPIUnitID" :label="a.GroupPIName" /></span>
+            Group/PI: <q-radio v-model="group" :val="null" label="Any" /><span v-for="a in accounts" :key="a.GroupPIUnitID"><q-radio v-model="group" :val="a.GroupPIUnitID" :label="a.GroupPIName" /></span>
           </div>
           <div class="row">
             <q-checkbox v-model="search_order" label="OR search by Order ID." class="col"/>
@@ -38,7 +38,7 @@
           <div><q-btn label="Search" @click="search"/></div>
           <q-table
               title="Orders"
-              :data="orders"
+              :rows="orders"
               row-key="orderref"
               :dense="true"
               :filter="filter"
